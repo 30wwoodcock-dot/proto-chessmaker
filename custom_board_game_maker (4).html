@@ -1,0 +1,2272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Custom Board Game Maker Studio</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-hover: #273549;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --guard: #06b6d4;
+      --radius: 12px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Header */
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      z-index: 20;
+      width: 100%;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+    .brand span.logo {
+      background: linear-gradient(135deg, var(--accent), var(--guard));
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+    }
+    .mode-switch {
+      display: flex;
+      background: #0b1120;
+      padding: 3px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      gap: 3px;
+      flex-shrink: 0;
+    }
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 11px;
+      border-radius: 7px;
+      font-weight: 600;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .mode-btn.active {
+      background: var(--accent);
+      color: white;
+      box-shadow: 0 2px 8px rgba(99, 102, 241, 0.35);
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--panel-hover);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { background: #334155; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-success { background: var(--success); border-color: var(--success); color: #042f2e; }
+    .btn-success:hover { filter: brightness(1.08); }
+    .btn-warning { background: rgba(245, 158, 11, 0.15); border-color: var(--warning); color: #fcd34d; }
+    .btn-danger { background: rgba(239, 68, 68, 0.15); border-color: var(--danger); color: #fca5a5; }
+    .btn-sm { padding: 5px 10px; font-size: 0.78rem; border-radius: 7px; }
+
+    /* Main Layout */
+    .workspace {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      flex: 1;
+      min-height: calc(100vh - 61px);
+    }
+    @media (max-width: 960px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        border-right: none !important;
+        border-bottom: 1px solid var(--border);
+        max-height: none !important;
+      }
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 61px);
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid var(--border);
+      background: #162032;
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 12px 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: 0.15s;
+    }
+    .tab-btn.active {
+      color: var(--text);
+      border-bottom-color: var(--accent);
+      background: rgba(99, 102, 241, 0.08);
+    }
+    .tab-content {
+      padding: 16px;
+      overflow-y: auto;
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .tab-content.active { display: flex; }
+
+    .section-card {
+      background: #141c2f;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .section-title {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Form Controls */
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      font-weight: 500;
+    }
+    input[type="text"], input[type="number"], select, textarea {
+      background: #0b1120;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-family: inherit;
+      width: 100%;
+    }
+    input[type="color"] {
+      width: 100%;
+      height: 36px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #0b1120;
+      cursor: pointer;
+      padding: 2px;
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.84rem;
+      cursor: pointer;
+      padding: 4px 0;
+    }
+    .toggle-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Piece List */
+    .piece-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .piece-chip {
+      background: #0b1120;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: 0.15s;
+      font-size: 0.82rem;
+    }
+    .piece-chip:hover { border-color: #64748b; }
+    .piece-chip.selected {
+      border-color: var(--accent);
+      background: rgba(99, 102, 241, 0.16);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .piece-chip .sym {
+      font-size: 1.35rem;
+      line-height: 1;
+    }
+    .piece-chip .meta {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .piece-chip .meta strong {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .badge {
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      display: inline-block;
+      margin-top: 2px;
+      width: fit-content;
+    }
+    .badge-royal { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .badge-guard { background: rgba(6, 182, 212, 0.2); color: #67e8f9; }
+
+    /* Emoji Quick Picker */
+    .emoji-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 4px;
+    }
+    .emoji-btn {
+      background: #0b1120;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 1.1rem;
+      padding: 5px 0;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .emoji-btn:hover { background: var(--panel-hover); }
+
+    /* 7x7 Movement Grid */
+    .move-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .paint-tool {
+      border: 1px solid var(--border);
+      background: #0b1120;
+      color: var(--muted);
+      padding: 5px 8px;
+      border-radius: 7px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .paint-tool.active {
+      color: #fff;
+      border-color: #fff;
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+    .move-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 3px;
+      background: #0b1120;
+      padding: 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      aspect-ratio: 1 / 1;
+      max-width: 280px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    .mg-cell {
+      background: #1e293b;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      user-select: none;
+      border: 1px solid transparent;
+      transition: transform 0.08s;
+      position: relative;
+    }
+    .mg-cell:hover { transform: scale(1.08); border-color: #94a3b8; }
+    .mg-cell.center {
+      background: #334155;
+      cursor: default;
+      font-size: 1.15rem;
+    }
+    .mg-cell.t-both { background: #10b981; color: #022c22; }
+    .mg-cell.t-move { background: #3b82f6; color: #fff; }
+    .mg-cell.t-cap { background: #ef4444; color: #fff; }
+    .mg-cell.t-jump { background: #a855f7; color: #fff; }
+    .mg-cell.t-slide { background: #f59e0b; color: #1f1300; }
+    .mg-cell.t-guard { background: #06b6d4; color: #042f2e; box-shadow: inset 0 0 0 2px #cffafe; }
+    .mg-cell.t-guard_move {
+      background: linear-gradient(135deg, #06b6d4 50%, #3b82f6 50%);
+      color: #fff;
+      box-shadow: inset 0 0 0 2px #cffafe;
+      font-size: 0.68rem;
+    }
+    .mg-cell.t-guard_move_capture {
+      background: linear-gradient(135deg, #06b6d4 33%, #10b981 33%, #10b981 66%, #ef4444 66%);
+      color: #fff;
+      box-shadow: inset 0 0 0 2px #fef08a;
+      font-size: 0.62rem;
+    }
+
+    /* Center Stage */
+    .stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      gap: 14px;
+      position: relative;
+      background: radial-gradient(circle at top, #172038 0%, #0b1120 75%);
+    }
+
+    .status-bar {
+      width: 100%;
+      max-width: 660px;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.9rem;
+    }
+    .turn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: #0b1120;
+      border: 1px solid var(--border);
+    }
+    .turn-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1px solid #64748b;
+    }
+
+    /* Board Wrapper */
+    .board-frame {
+      padding: 12px;
+      border-radius: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      border: 4px solid #334155;
+      background: #1e293b;
+      max-width: 100%;
+      transition: border-color 0.2s;
+    }
+    .board {
+      display: grid;
+      width: min(82vw, 560px);
+      height: min(82vw, 560px);
+      border-radius: 6px;
+      overflow: hidden;
+      user-select: none;
+      touch-action: manipulation;
+    }
+    .sq {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: clamp(1.1rem, 4vw, 2.5rem);
+      transition: filter 0.1s;
+    }
+    .sq:hover { filter: brightness(1.06); }
+    .sq .coord-r {
+      position: absolute;
+      top: 2px;
+      left: 4px;
+      font-size: 0.62rem;
+      font-weight: 700;
+      opacity: 0.7;
+      pointer-events: none;
+    }
+    .sq .coord-c {
+      position: absolute;
+      bottom: 2px;
+      right: 4px;
+      font-size: 0.62rem;
+      font-weight: 700;
+      opacity: 0.7;
+      pointer-events: none;
+    }
+    .sq .piece-glyph {
+      line-height: 1;
+      pointer-events: none;
+      z-index: 3;
+      transition: transform 0.12s;
+    }
+    .piece-white {
+      color: #ffffff;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.75), 0 0 2px #000;
+    }
+    .piece-black {
+      color: #0f172a;
+      text-shadow: 0 1px 2px rgba(255, 255, 255, 0.55), 0 0 2px rgba(255,255,255,0.4);
+    }
+    .auto-styled-w {
+      filter: drop-shadow(0 0 1px #000) drop-shadow(0 1px 2px rgba(0,0,0,0.9)) brightness(1.05) contrast(1.1);
+    }
+    .auto-styled-b {
+      filter: drop-shadow(0 0 1px rgba(255,255,255,0.75)) drop-shadow(0 1px 2px rgba(255,255,255,0.4)) saturate(0.2) brightness(0.85) contrast(1.2);
+    }
+    .raw-emoji {
+      filter: none;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.4);
+    }
+    .drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+      background: #0b1120;
+    }
+    .drop-zone.dragover {
+      border-color: var(--accent);
+      background: rgba(99,102,241,0.12);
+      color: #fff;
+    }
+    .ending-item {
+      background: #0b1120;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.8rem;
+    }
+    .ending-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .check-banner {
+      background: rgba(239,68,68,0.2);
+      border: 1px solid #ef4444;
+      color: #fca5a5;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      margin-left: 6px;
+    }
+    .sq.legal-move::after {
+      content: "";
+      width: 28%;
+      height: 28%;
+      border-radius: 50%;
+      background: rgba(16, 185, 129, 0.85);
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.45);
+      position: absolute;
+      z-index: 2;
+    }
+    .sq.legal-cap::after {
+      content: "";
+      width: 82%;
+      height: 82%;
+      border-radius: 50%;
+      border: 4px solid rgba(239, 68, 68, 0.9);
+      position: absolute;
+      z-index: 2;
+    }
+    .sq.guarded-aura {
+      background-image: repeating-linear-gradient(
+        45deg,
+        rgba(6, 182, 212, 0.28),
+        rgba(6, 182, 212, 0.28) 6px,
+        rgba(6, 182, 212, 0.08) 6px,
+        rgba(6, 182, 212, 0.08) 12px
+      );
+      box-shadow: inset 0 0 0 2px rgba(6, 182, 212, 0.75);
+    }
+    .sq.guarded-aura::before {
+      content: "🛡";
+      position: absolute;
+      top: 2px;
+      right: 3px;
+      font-size: 0.7rem;
+      opacity: 0.85;
+      z-index: 1;
+    }
+    .sq.in-check {
+      background: radial-gradient(circle, rgba(239, 68, 68, 0.95) 0%, rgba(239, 68, 68, 0.35) 70%, transparent 100%) !important;
+    }
+
+    /* Placement Toolbar (Design Mode) */
+    .place-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      max-width: 660px;
+      background: rgba(30, 41, 59, 0.85);
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.75);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      max-width: 460px;
+      width: 100%;
+      padding: 24px;
+      text-align: center;
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal h2 { font-size: 1.5rem; }
+    .modal p { color: var(--muted); line-height: 1.45; }
+    .modal-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--success);
+      color: #022c22;
+      font-weight: 700;
+      padding: 10px 18px;
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.2s ease;
+      pointer-events: none;
+      z-index: 200;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    code-area {
+      display: block;
+    }
+    textarea.code-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.72rem;
+      min-height: 140px;
+      resize: vertical;
+      color: #a5f3fc;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="brand">
+      <span class="logo">♟</span>
+      <span>Custom Board Game Maker</span>
+    </div>
+
+    <div class="mode-switch" role="tablist">
+      <button class="mode-btn active" id="btnModeDesign" onclick="setAppMode('design')">🛠 Design Mode</button>
+      <button class="mode-btn" id="btnModePlay" onclick="setAppMode('play')">▶ Play / Test Mode</button>
+    </div>
+
+    <div class="header-actions">
+      <button class="btn btn-sm" onclick="loadPreset('chess')">Chess</button>
+      <button class="btn btn-sm" onclick="loadPreset('mini')">Mini 6×6</button>
+      <button class="btn btn-sm" onclick="loadPreset('checkers')">Checkers</button>
+      <button class="btn btn-sm" onclick="loadPreset('guardwall')">Guard Wall Demo</button>
+      <button class="btn btn-sm" onclick="downloadProjectJson()">💾 Save .json</button>
+      <button class="btn btn-primary btn-sm" onclick="openTab('export')">📦 Export / Import</button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="board" onclick="openTab('board')">Board</button>
+        <button class="tab-btn" data-tab="pieces" onclick="openTab('pieces')">Pieces</button>
+        <button class="tab-btn" data-tab="rules" onclick="openTab('rules')">Rules & Endings</button>
+        <button class="tab-btn" data-tab="export" onclick="openTab('export')">Export / Import</button>
+      </div>
+
+      <!-- BOARD TAB -->
+      <div class="tab-content active" id="tab-board">
+        <div class="section-card">
+          <div class="section-title">Game Info & Board Size</div>
+          <label class="field">Game Title
+            <input type="text" id="gameTitleInput" value="Super Guard Chess" oninput="config.title = this.value" />
+          </label>
+          <div class="field-row">
+            <label class="field">Rows (4–12)
+              <input type="number" id="rowsInput" min="4" max="12" value="8" onchange="resizeBoard()" />
+            </label>
+            <label class="field">Cols (4–12)
+              <input type="number" id="colsInput" min="4" max="12" value="8" onchange="resizeBoard()" />
+            </label>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title">Display & Piece Styling</div>
+          <label class="toggle-row">
+            <span>Show Coordinate Labels (a-h, 1-8)</span>
+            <input type="checkbox" id="showCoordsInput" checked onchange="config.showCoords = this.checked; renderBoard();" />
+          </label>
+          <label class="toggle-row">
+            <span>Show Guard / Wall Aura Zones</span>
+            <input type="checkbox" id="showGuardsInput" checked onchange="config.showGuards = this.checked; renderBoard();" />
+          </label>
+          <label class="toggle-row">
+            <span><strong>Auto Team Fill & Outline</strong> (solid filled pieces)</span>
+            <input type="checkbox" id="autoTeamFillInput" checked onchange="config.style.autoTeamFill = this.checked; renderBoard();" />
+          </label>
+          <label class="toggle-row">
+            <span>Auto-Color New Pieces</span>
+            <input type="checkbox" id="autoColorNewInput" checked onchange="config.style.autoColorNew = this.checked;" />
+          </label>
+          <div class="field-row">
+            <label class="field">White Team Color
+              <input type="color" id="whiteTeamColorInput" value="#f8fafc" oninput="config.style.whiteColor = this.value; renderBoard();" />
+            </label>
+            <label class="field">Black Team Color
+              <input type="color" id="blackTeamColorInput" value="#1e293b" oninput="config.style.blackColor = this.value; renderBoard();" />
+            </label>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title">Board Colors</div>
+          <div class="field-row">
+            <label class="field">Light Square
+              <input type="color" id="lightColorInput" value="#e2e8f0" oninput="updateBoardColors()" />
+            </label>
+            <label class="field">Dark Square
+              <input type="color" id="darkColorInput" value="#64748b" oninput="updateBoardColors()" />
+            </label>
+          </div>
+          <label class="field">Border Color
+            <input type="color" id="borderColorInput" value="#334155" oninput="updateBoardColors()" />
+          </label>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title">Quick Board Presets</div>
+          <div class="field-row">
+            <button class="btn btn-sm" onclick="loadPreset('chess')">Standard Chess</button>
+            <button class="btn btn-sm" onclick="loadPreset('mini')">Mini Chess (6×6)</button>
+            <button class="btn btn-sm" onclick="loadPreset('checkers')">Checkers (8×8)</button>
+            <button class="btn btn-sm btn-danger" onclick="clearBoard()">Blank Board</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PIECES TAB -->
+      <div class="tab-content" id="tab-pieces">
+        <div class="section-card">
+          <div class="section-title">
+            <span>Custom Pieces</span>
+            <button class="btn btn-primary btn-sm" onclick="createNewPiece()">+ New Piece</button>
+          </div>
+          <div class="piece-list" id="pieceList"></div>
+        </div>
+
+        <div class="section-card" id="pieceEditorCard">
+          <div class="section-title">
+            <span>Edit Selected Piece</span>
+            <button class="btn btn-danger btn-sm" onclick="deleteSelectedPiece()">Delete</button>
+          </div>
+          <div class="field-row">
+            <label class="field">Name
+              <input type="text" id="peName" oninput="updatePieceField('name', this.value)" />
+            </label>
+            <label class="field">Symbol / Emoji
+              <input type="text" id="peSymbol" maxlength="3" oninput="updatePieceField('symbol', this.value)" />
+            </label>
+          </div>
+          <div class="emoji-grid" id="emojiPicker"></div>
+
+          <label class="toggle-row">
+            <span>👑 <strong>Is Royal (King)</strong> — target for Check / Checkmate</span>
+            <input type="checkbox" id="peRoyal" onchange="updatePieceField('isRoyal', this.checked)" />
+          </label>
+          <label class="toggle-row">
+            <span>🛡 <strong>Is Guard / Wall</strong> — projects blocking aura</span>
+            <input type="checkbox" id="peGuard" onchange="updatePieceField('isGuard', this.checked)" />
+          </label>
+          <label class="toggle-row">
+            <span>✨ <strong>Has Special First Move</strong> (e.g., pawn 2-square jump)</span>
+            <input type="checkbox" id="peHasFirstMove" onchange="updatePieceField('hasFirstMove', this.checked); renderMoveGrid();" />
+          </label>
+          <label class="toggle-row">
+            <span>👑 <strong>Can Promote</strong> on reaching back rank</span>
+            <input type="checkbox" id="peCanPromote" onchange="updatePieceField('canPromote', this.checked)" />
+          </label>
+          <label class="field" id="pePromoteToWrap">Promote Into Piece
+            <select id="pePromoteTo" onchange="updatePieceField('promoteTo', this.value)"></select>
+          </label>
+
+          <div class="section-title" style="margin-top:6px;">Movement & Guard Grid (7×7)</div>
+          <div class="field-row" style="margin-bottom:4px;">
+            <button class="btn btn-sm btn-primary" id="gridLayerNormal" onclick="setGridLayer('normal')">Normal Moves</button>
+            <button class="btn btn-sm" id="gridLayerFirst" onclick="setGridLayer('first')">✨ First Move Only</button>
+          </div>
+          <div class="move-legend" id="paintTools">
+            <button class="paint-tool active" data-tool="both" onclick="setGridTool('both')"><span class="dot" style="background:#10b981"></span>Move+Cap</button>
+            <button class="paint-tool" data-tool="move" onclick="setGridTool('move')"><span class="dot" style="background:#3b82f6"></span>Move Only</button>
+            <button class="paint-tool" data-tool="cap" onclick="setGridTool('cap')"><span class="dot" style="background:#ef4444"></span>Cap Only</button>
+            <button class="paint-tool" data-tool="jump" onclick="setGridTool('jump')"><span class="dot" style="background:#a855f7"></span>Jump</button>
+            <button class="paint-tool" data-tool="slide" onclick="setGridTool('slide')"><span class="dot" style="background:#f59e0b"></span>Slide Dir</button>
+            <button class="paint-tool" data-tool="guard" onclick="setGridTool('guard')"><span class="dot" style="background:#06b6d4"></span>Guard Only</button>
+            <button class="paint-tool" data-tool="guard_move" onclick="setGridTool('guard_move')"><span class="dot" style="background:linear-gradient(135deg,#06b6d4 50%,#3b82f6 50%)"></span>Guard+Move</button>
+            <button class="paint-tool" data-tool="guard_move_capture" onclick="setGridTool('guard_move_capture')"><span class="dot" style="background:linear-gradient(135deg,#06b6d4 33%,#10b981 33%,#ef4444 66%)"></span>Guard+M+Cap</button>
+            <button class="paint-tool" data-tool="erase" onclick="setGridTool('erase')">✕ Clear</button>
+          </div>
+          <div class="move-grid" id="moveGrid"></div>
+          <p style="font-size:0.72rem; color:var(--muted); text-align:center;">
+            Up = forward direction for White (auto-flips for Black).<br/>
+            <strong>Guard</strong> modes project a blocking wall aura against opposing Royals!
+          </p>
+        </div>
+      </div>
+
+      <!-- RULES TAB -->
+      <div class="tab-content" id="tab-rules">
+        <div class="section-card">
+          <div class="section-title">Ruleset Suite</div>
+          <label class="field">Ruleset Preset
+            <select id="rulesetPresetSelect" onchange="applyRulesetPreset(this.value)">
+              <option value="chess">Classic Chess (Strict Check / Mate)</option>
+              <option value="guardwall">Guard Wall / Super Checkmate</option>
+              <option value="elimination">Elimination / Checkers Mode</option>
+            </select>
+          </label>
+
+          <label class="toggle-row">
+            <span><strong>Prevent Self-Check / Illegal King Capture</strong></span>
+            <input type="checkbox" id="rulePreventSelfCheck" checked onchange="config.rules.preventSelfCheck = this.checked" />
+          </label>
+          <label class="toggle-row">
+            <span><strong>Forced Moves (Must Escape Check)</strong></span>
+            <input type="checkbox" id="ruleMustEscapeCheck" checked onchange="config.rules.mustEscapeCheck = this.checked" />
+          </label>
+          <label class="toggle-row">
+            <span>Enforce Capture (Checkers-style)</span>
+            <input type="checkbox" id="ruleForceCapture" onchange="config.rules.forceCapture = this.checked" />
+          </label>
+          <label class="toggle-row">
+            <span>Checkmate (Royal attacked & trapped)</span>
+            <input type="checkbox" id="ruleCheckmate" checked onchange="config.rules.checkmate = this.checked" />
+          </label>
+          <label class="toggle-row">
+            <span><strong>Super Checkmate (Guard Wall Ending)</strong></span>
+            <input type="checkbox" id="ruleSuperCheckmate" checked onchange="config.rules.superCheckmate = this.checked" />
+          </label>
+          <p style="font-size:0.73rem; color:#67e8f9; margin-top:-6px;">
+            Triggers when the Royal has empty squares nearby, but every escape is blocked by attacks OR a Guard/Wall piece's aura!
+          </p>
+
+          <label class="toggle-row">
+            <span>Capture All Enemy Pieces (Elimination)</span>
+            <input type="checkbox" id="ruleElimination" checked onchange="config.rules.elimination = this.checked" />
+          </label>
+          <label class="toggle-row">
+            <span>Allow Direct King Capture (Elimination only)</span>
+            <input type="checkbox" id="ruleCaptureRoyal" onchange="config.rules.captureRoyal = this.checked" />
+          </label>
+          <label class="toggle-row">
+            <span>Stalemate (Draw if no legal moves)</span>
+            <input type="checkbox" id="ruleStalemate" checked onchange="config.rules.stalemate = this.checked" />
+          </label>
+          <label class="toggle-row">
+            <span>Reach the Back Rank (Goal win)</span>
+            <input type="checkbox" id="ruleBackRank" onchange="config.rules.backRank = this.checked" />
+          </label>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title">
+            <span>Custom Endings Builder</span>
+            <button class="btn btn-primary btn-sm" onclick="addCustomEnding()">+ Add Ending</button>
+          </div>
+          <div id="customEndingsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+          <p style="font-size:0.72rem;color:var(--muted);">Custom endings are checked after every move in both Play Mode and exported HTML games.</p>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title">Custom Ending Messages</div>
+          <label class="field">Super Checkmate Title
+            <input type="text" id="msgSuperTitle" value="WALLED OUT! Super Checkmate!" oninput="config.messages.superCheckmate = this.value" />
+          </label>
+          <label class="field">Checkmate Title
+            <input type="text" id="msgCheckmateTitle" value="Checkmate!" oninput="config.messages.checkmate = this.value" />
+          </label>
+          <label class="field">Elimination Title
+            <input type="text" id="msgElimTitle" value="Total Wipeout!" oninput="config.messages.elimination = this.value" />
+          </label>
+        </div>
+      </div>
+
+      <!-- EXPORT TAB -->
+      <div class="tab-content" id="tab-export">
+        <div class="section-card">
+          <div class="section-title">Save & Import Project (.json / .html)</div>
+          <div class="field-row">
+            <button class="btn btn-success btn-sm" onclick="downloadProjectJson()">💾 Download .json</button>
+            <button class="btn btn-primary btn-sm" onclick="document.getElementById('importFileInput').click()">📂 Import File</button>
+          </div>
+          <input type="file" id="importFileInput" accept=".json,.html,.htm" style="display:none" onchange="handleImportFile(this.files[0])" />
+          <div class="drop-zone" id="importDropZone" onclick="document.getElementById('importFileInput').click()">
+            Drag & drop a saved <strong>.json</strong> or exported <strong>.html</strong> game file here to restore it!
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title">Export Standalone Game</div>
+          <p style="font-size:0.8rem; color:var(--muted);">
+            Your exported HTML contains your exact board size, colors, custom pieces, movement rules, guard walls, strict check/mate logic, custom endings, and an embedded project payload for future re-importing!
+          </p>
+          <button class="btn btn-primary" onclick="generateExports()">🔄 Refresh Export Code</button>
+          <label class="field">Standalone HTML Code
+            <textarea class="code-box" id="exportHtmlBox" readonly></textarea>
+          </label>
+          <div class="field-row">
+            <button class="btn btn-success btn-sm" onclick="copyText('exportHtmlBox', 'HTML code copied!')">📋 Copy HTML</button>
+            <button class="btn btn-sm" onclick="downloadHtmlFile()">⬇ Download .html</button>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title">Iframe Embed Code</div>
+          <p style="font-size:0.8rem; color:var(--muted);">Paste this directly into any website, blog, or Google Site embed block.</p>
+          <textarea class="code-box" id="exportIframeBox" readonly></textarea>
+          <button class="btn btn-success btn-sm" onclick="copyText('exportIframeBox', 'Iframe embed copied!')">📋 Copy Iframe Embed</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Center Stage -->
+    <main class="stage">
+      <!-- Status Bar -->
+      <div class="status-bar">
+        <div class="turn-pill" id="turnIndicator">
+          <span class="turn-dot" id="turnDot" style="background:#fff;"></span>
+          <span id="statusText">Design Mode: Click squares to place pieces</span>
+        </div>
+
+        <div id="playControls" style="display:none; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-sm" id="btnUndo" onclick="undoLastMove()" disabled>↩ Undo</button>
+          <button class="btn btn-warning btn-sm" onclick="offerDraw()">🤝 Offer Draw</button>
+          <button class="btn btn-danger btn-sm" onclick="resignGame()">🏳 Resign</button>
+          <button class="btn btn-sm" onclick="resetPlayMode()">↺ Reset Game</button>
+        </div>
+      </div>
+
+      <!-- Board -->
+      <div class="board-frame" id="boardFrame">
+        <div class="board" id="board"></div>
+      </div>
+
+      <!-- Design Placement Bar -->
+      <div class="place-bar" id="designPlaceBar">
+        <span>Team:</span>
+        <button class="btn btn-sm btn-primary" id="teamWhiteBtn" onclick="setPlaceTeam('w')">⚪ White</button>
+        <button class="btn btn-sm" id="teamBlackBtn" onclick="setPlaceTeam('b')">⚫ Black</button>
+        <span style="margin-left:8px;">Tool:</span>
+        <button class="btn btn-sm btn-primary" id="toolPlaceBtn" onclick="setEraser(false)">Place Piece</button>
+        <button class="btn btn-sm btn-danger" id="toolEraseBtn" onclick="setEraser(true)">🧹 Eraser</button>
+        <span style="color:var(--muted); font-size:0.75rem;">(Hold M1 & drag to paint • Hold M2 & drag to delete)</span>
+      </div>
+    </main>
+  </div>
+
+  <!-- Game Over / Dialog Modal -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <div id="modalIcon" style="font-size:3rem;">🏆</div>
+      <h2 id="modalTitle">Game Over</h2>
+      <p id="modalBody">Victory!</p>
+      <div class="modal-actions" id="modalActions"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast">Copied!</div>
+
+  <script>
+    // =========================================================================
+    // DATA MODEL & DEFAULT PRESETS
+    // =========================================================================
+    const QUICK_SYMBOLS = [
+      "♔","♕","♖","♗","♘","♙","●","◎",
+      "🛡","🧱","⚔","🐉","🏰","👑","⭐","💎",
+      "🔥","❄","⚡","🎯","🐺","🦅","🤖","👾"
+    ];
+
+    const SOLID_GLYPH_MAP = {
+      "♔": "♚", "♕": "♛", "♖": "♜", "♗": "♝", "♘": "♞", "♙": "♟"
+    };
+
+    function getDisplayGlyph(symbol) {
+      if (config.style?.autoTeamFill && SOLID_GLYPH_MAP[symbol]) {
+        return SOLID_GLYPH_MAP[symbol];
+      }
+      return symbol;
+    }
+
+    function makeDefaultPieces() {
+      return {
+        king: {
+          id: "king", name: "King", symbol: "♔", isRoyal: true, isGuard: false,
+          moves: {
+            "-1,-1":"both","-1,0":"both","-1,1":"both",
+            "0,-1":"both","0,1":"both",
+            "1,-1":"both","1,0":"both","1,1":"both"
+          }
+        },
+        queen: {
+          id: "queen", name: "Queen", symbol: "♕", isRoyal: false, isGuard: false,
+          moves: {
+            "-1,-1":"slide","-1,0":"slide","-1,1":"slide",
+            "0,-1":"slide","0,1":"slide",
+            "1,-1":"slide","1,0":"slide","1,1":"slide"
+          }
+        },
+        rook: {
+          id: "rook", name: "Rook", symbol: "♖", isRoyal: false, isGuard: false,
+          moves: { "-1,0":"slide","1,0":"slide","0,-1":"slide","0,1":"slide" }
+        },
+        bishop: {
+          id: "bishop", name: "Bishop", symbol: "♗", isRoyal: false, isGuard: false,
+          moves: { "-1,-1":"slide","-1,1":"slide","1,-1":"slide","1,1":"slide" }
+        },
+        knight: {
+          id: "knight", name: "Knight", symbol: "♘", isRoyal: false, isGuard: false,
+          moves: {
+            "-2,-1":"jump","-2,1":"jump","-1,-2":"jump","-1,2":"jump",
+            "1,-2":"jump","1,2":"jump","2,-1":"jump","2,1":"jump"
+          }
+        },
+        pawn: {
+          id: "pawn", name: "Pawn", symbol: "♙", isRoyal: false, isGuard: false,
+          hasFirstMove: true, canPromote: true, promoteTo: "queen",
+          moves: { "-1,0":"move","-1,-1":"cap","-1,1":"cap" },
+          firstMoves: { "-2,0":"move" }
+        },
+        guard: {
+          id: "guard", name: "Wall Guard", symbol: "🛡", isRoyal: false, isGuard: true,
+          moves: {
+            "-1,0":"guard_move","1,0":"guard_move","0,-1":"guard_move","0,1":"guard_move"
+          }
+        },
+        checker: {
+          id: "checker", name: "Checker", symbol: "●", isRoyal: false, isGuard: false,
+          moves: { "-1,-1":"move","-1,1":"move","-2,-2":"jump","-2,2":"jump" }
+        }
+      };
+    }
+
+    let config = {
+      version: "2.0",
+      title: "Super Guard Chess",
+      rows: 8,
+      cols: 8,
+      lightColor: "#e2e8f0",
+      darkColor: "#64748b",
+      borderColor: "#334155",
+      showCoords: true,
+      showGuards: true,
+      style: {
+        autoTeamFill: true,
+        autoColorNew: true,
+        whiteColor: "#f8fafc",
+        blackColor: "#1e293b"
+      },
+      pieces: makeDefaultPieces(),
+      startingBoard: [],
+      rules: {
+        preventSelfCheck: true,
+        mustEscapeCheck: true,
+        forceCapture: false,
+        checkmate: true,
+        superCheckmate: true,
+        elimination: true,
+        captureRoyal: false,
+        stalemate: true,
+        backRank: false
+      },
+      customEndings: [],
+      messages: {
+        superCheckmate: "WALLED OUT! Super Checkmate!",
+        checkmate: "Checkmate!",
+        elimination: "Total Wipeout!"
+      }
+    };
+
+    // App State
+    let appMode = "design"; // "design" | "play"
+    let selectedPieceId = "guard";
+    let placeTeam = "w";
+    let eraserMode = false;
+    let gridTool = "both";
+    let gridLayer = "normal"; // "normal" | "first"
+    let isDraggingPaint = false;
+    let dragButton = -1; // 0 = M1 paint, 2 = M2 erase
+
+    // Play Mode State
+    let playBoard = [];
+    let turn = "w";
+    let selectedSq = null;
+    let legalTargets = [];
+    let gameOver = false;
+    let moveHistory = [];
+    let captureCounts = { w: 0, b: 0 };
+    let turnNumber = 1;
+    // INITIALIZATION
+    // =========================================================================
+    function init() {
+      buildEmojiPicker();
+      setupDragPaintListeners();
+      setupImportDropZone();
+      loadPreset("guardwall");
+      renderPieceList();
+      renderMoveGrid();
+      renderCustomEndings();
+      generateExports();
+    }
+
+    function setupDragPaintListeners() {
+      window.addEventListener("mouseup", () => {
+        isDraggingPaint = false;
+        dragButton = -1;
+      });
+    }
+
+    function setupImportDropZone() {
+      const dz = document.getElementById("importDropZone");
+      if (!dz) return;
+      ["dragenter", "dragover"].forEach(ev => dz.addEventListener(ev, e => {
+        e.preventDefault();
+        dz.classList.add("dragover");
+      }));
+      ["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, e => {
+        e.preventDefault();
+        dz.classList.remove("dragover");
+      }));
+      dz.addEventListener("drop", e => {
+        const file = e.dataTransfer?.files?.[0];
+        if (file) handleImportFile(file);
+      });
+    }
+
+    function applyRulesetPreset(preset) {
+      if (preset === "chess") {
+        config.rules.preventSelfCheck = true;
+        config.rules.mustEscapeCheck = true;
+        config.rules.forceCapture = false;
+        config.rules.checkmate = true;
+        config.rules.superCheckmate = false;
+        config.rules.captureRoyal = false;
+        config.rules.stalemate = true;
+      } else if (preset === "guardwall") {
+        config.rules.preventSelfCheck = true;
+        config.rules.mustEscapeCheck = true;
+        config.rules.forceCapture = false;
+        config.rules.checkmate = true;
+        config.rules.superCheckmate = true;
+        config.rules.captureRoyal = false;
+        config.rules.stalemate = true;
+      } else if (preset === "elimination") {
+        config.rules.preventSelfCheck = false;
+        config.rules.mustEscapeCheck = false;
+        config.rules.forceCapture = true;
+        config.rules.checkmate = false;
+        config.rules.superCheckmate = false;
+        config.rules.elimination = true;
+        config.rules.captureRoyal = true;
+        config.rules.stalemate = true;
+      }
+      syncRuleInputs();
+      showToast(`Applied ${preset} ruleset`);
+    }
+
+    function syncRuleInputs() {
+      const r = config.rules;
+      const set = (id, val) => { const el = document.getElementById(id); if (el) el.checked = !!val; };
+      set("rulePreventSelfCheck", r.preventSelfCheck);
+      set("ruleMustEscapeCheck", r.mustEscapeCheck);
+      set("ruleForceCapture", r.forceCapture);
+      set("ruleCheckmate", r.checkmate);
+      set("ruleSuperCheckmate", r.superCheckmate);
+      set("ruleElimination", r.elimination);
+      set("ruleCaptureRoyal", r.captureRoyal);
+      set("ruleStalemate", r.stalemate);
+      set("ruleBackRank", r.backRank);
+    }
+
+    function renderCustomEndings() {
+      const list = document.getElementById("customEndingsList");
+      if (!list) return;
+      list.innerHTML = "";
+      if (!config.customEndings) config.customEndings = [];
+      if (config.customEndings.length === 0) {
+        list.innerHTML = `<div style="font-size:0.78rem;color:var(--muted);text-align:center;padding:8px;">No custom endings yet. Click "+ Add Ending".</div>`;
+        return;
+      }
+      config.customEndings.forEach((ce, idx) => {
+        const card = document.createElement("div");
+        card.className = "ending-item";
+        const pieceOpts = `<option value="any"${ce.targetPiece === "any" ? " selected" : ""}>Any Piece</option>` +
+          Object.values(config.pieces).map(p => `<option value="${p.id}"${ce.targetPiece === p.id ? " selected" : ""}>${p.symbol} ${p.name}</option>`).join("");
+        card.innerHTML = `
+          <div class="ending-item-head">
+            <input type="text" value="${ce.name}" style="font-weight:700;" oninput="config.customEndings[${idx}].name=this.value" placeholder="Ending Name" />
+            <button class="btn btn-danger btn-sm" onclick="config.customEndings.splice(${idx},1);renderCustomEndings();">✕</button>
+          </div>
+          <div class="field-row">
+            <select onchange="config.customEndings[${idx}].trigger=this.value">
+              <option value="reach_zone"${ce.trigger==="reach_zone"?" selected":""}>Reach Back Rank</option>
+              <option value="capture_count"${ce.trigger==="capture_count"?" selected":""}>Capture X Pieces</option>
+              <option value="survive_turns"${ce.trigger==="survive_turns"?" selected":""}>Survive X Turns</option>
+              <option value="pieces_remaining"${ce.trigger==="pieces_remaining"?" selected":""}>Enemy ≤ X Pieces</option>
+              <option value="king_surrounded"${ce.trigger==="king_surrounded"?" selected":""}>King Surrounded (Wall)</option>
+              <option value="piece_captured"${ce.trigger==="piece_captured"?" selected":""}>All Target Piece Gone</option>
+            </select>
+            <select onchange="config.customEndings[${idx}].outcome=this.value">
+              <option value="win"${ce.outcome==="win"?" selected":""}>Current Player Wins</option>
+              <option value="loss"${ce.outcome==="loss"?" selected":""}>Current Player Loses</option>
+              <option value="draw"${ce.outcome==="draw"?" selected":""}>Draw</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <select onchange="config.customEndings[${idx}].targetPiece=this.value">${pieceOpts}</select>
+            <input type="number" min="0" value="${ce.threshold ?? 1}" oninput="config.customEndings[${idx}].threshold=parseInt(this.value)||0" title="Threshold value" />
+          </div>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    function addCustomEnding() {
+      if (!config.customEndings) config.customEndings = [];
+      config.customEndings.push({
+        id: "ce_" + Date.now(),
+        name: "My Custom Ending",
+        trigger: "capture_count",
+        outcome: "win",
+        targetPiece: "any",
+        threshold: 3
+      });
+      renderCustomEndings();
+    }
+
+    function emptyMatrix(r, c) {
+      return Array.from({ length: r }, () => Array(c).fill(null));
+    }
+
+    function cloneMatrix(m) {
+      return m.map(row => row.map(cell => cell ? { ...cell } : null));
+    }
+
+    function loadPreset(name) {
+      config.pieces = makeDefaultPieces();
+      if (name === "chess") {
+        config.title = "Classic Chess";
+        config.rows = 8; config.cols = 8;
+        applyRulesetPreset("chess");
+        const b = emptyMatrix(8, 8);
+        const order = ["rook","knight","bishop","queen","king","bishop","knight","rook"];
+        for (let c = 0; c < 8; c++) {
+          b[0][c] = { type: order[c], team: "b" };
+          b[1][c] = { type: "pawn", team: "b" };
+          b[6][c] = { type: "pawn", team: "w" };
+          b[7][c] = { type: order[c], team: "w" };
+        }
+        config.startingBoard = b;
+      } else if (name === "mini") {
+        config.title = "Mini 6×6 Chess";
+        config.rows = 6; config.cols = 6;
+        applyRulesetPreset("chess");
+        const b = emptyMatrix(6, 6);
+        const order = ["rook","knight","queen","king","bishop","rook"];
+        for (let c = 0; c < 6; c++) {
+          b[0][c] = { type: order[c], team: "b" };
+          b[1][c] = { type: "pawn", team: "b" };
+          b[4][c] = { type: "pawn", team: "w" };
+          b[5][c] = { type: order[c], team: "w" };
+        }
+        config.startingBoard = b;
+      } else if (name === "checkers") {
+        config.title = "Custom Checkers";
+        config.rows = 8; config.cols = 8;
+        applyRulesetPreset("elimination");
+        const b = emptyMatrix(8, 8);
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 8; c++) if ((r + c) % 2 === 1) b[r][c] = { type: "checker", team: "b" };
+        }
+        for (let r = 5; r < 8; r++) {
+          for (let c = 0; c < 8; c++) if ((r + c) % 2 === 1) b[r][c] = { type: "checker", team: "w" };
+        }
+        config.startingBoard = b;
+      } else if (name === "guardwall") {
+        config.title = "Super Guard Chess";
+        config.rows = 8; config.cols = 8;
+        applyRulesetPreset("guardwall");
+        const b = emptyMatrix(8, 8);
+        const order = ["rook","guard","bishop","queen","king","bishop","guard","rook"];
+        for (let c = 0; c < 8; c++) {
+          b[0][c] = { type: order[c], team: "b" };
+          b[1][c] = { type: "pawn", team: "b" };
+          b[6][c] = { type: "pawn", team: "w" };
+          b[7][c] = { type: order[c], team: "w" };
+        }
+        // Showcase a Guard Wall piece ready to trap the Black King in testing
+        b[2][3] = { type: "guard", team: "w" };
+        config.startingBoard = b;
+      }
+
+      document.getElementById("gameTitleInput").value = config.title;
+      document.getElementById("rowsInput").value = config.rows;
+      document.getElementById("colsInput").value = config.cols;
+      if (!config.pieces[selectedPieceId]) selectedPieceId = Object.keys(config.pieces)[0];
+
+      renderPieceList();
+      renderMoveGrid();
+      if (appMode === "play") resetPlayMode();
+      else renderBoard();
+    }
+
+    // =========================================================================
+    // UI TABS & MODE SWITCHING
+    // =========================================================================
+    function openTab(tabId) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabId));
+      document.querySelectorAll(".tab-content").forEach(c => c.classList.toggle("active", c.id === "tab-" + tabId));
+      if (tabId === "export") generateExports();
+    }
+
+    function setAppMode(mode) {
+      appMode = mode;
+      document.getElementById("btnModeDesign").classList.toggle("active", mode === "design");
+      document.getElementById("btnModePlay").classList.toggle("active", mode === "play");
+      document.getElementById("playControls").style.display = mode === "play" ? "flex" : "none";
+      document.getElementById("designPlaceBar").style.display = mode === "design" ? "flex" : "none";
+      if (mode === "play") {
+        resetPlayMode();
+      } else {
+        selectedSq = null;
+        legalTargets = [];
+        document.getElementById("turnDot").style.background = "#6366f1";
+        document.getElementById("statusText").textContent = "Design Mode: Click squares to place pieces";
+        renderBoard();
+      }
+    }
+
+    function resizeBoard() {
+      const r = Math.max(4, Math.min(12, parseInt(document.getElementById("rowsInput").value) || 8));
+      const c = Math.max(4, Math.min(12, parseInt(document.getElementById("colsInput").value) || 8));
+      const nb = emptyMatrix(r, c);
+      for (let i = 0; i < Math.min(r, config.rows); i++) {
+        for (let j = 0; j < Math.min(c, config.cols); j++) {
+          nb[i][j] = config.startingBoard[i]?.[j] || null;
+        }
+      }
+      config.rows = r; config.cols = c;
+      config.startingBoard = nb;
+      if (appMode === "play") resetPlayMode();
+      else renderBoard();
+    }
+
+    function updateBoardColors() {
+      config.lightColor = document.getElementById("lightColorInput").value;
+      config.darkColor = document.getElementById("darkColorInput").value;
+      config.borderColor = document.getElementById("borderColorInput").value;
+      renderBoard();
+    }
+
+    function clearBoard() {
+      config.startingBoard = emptyMatrix(config.rows, config.cols);
+      if (appMode === "play") resetPlayMode();
+      else renderBoard();
+    }
+
+    // =========================================================================
+    // CUSTOM PIECE EDITOR
+    // =========================================================================
+    function buildEmojiPicker() {
+      const el = document.getElementById("emojiPicker");
+      el.innerHTML = "";
+      QUICK_SYMBOLS.forEach(sym => {
+        const b = document.createElement("button");
+        b.className = "emoji-btn";
+        b.textContent = sym;
+        b.onclick = () => {
+          document.getElementById("peSymbol").value = sym;
+          updatePieceField("symbol", sym);
+        };
+        el.appendChild(b);
+      });
+    }
+
+    function renderPieceList() {
+      const list = document.getElementById("pieceList");
+      list.innerHTML = "";
+      Object.values(config.pieces).forEach(p => {
+        const chip = document.createElement("div");
+        chip.className = "piece-chip" + (p.id === selectedPieceId ? " selected" : "");
+        chip.onclick = () => {
+          selectedPieceId = p.id;
+          eraserMode = false;
+          updatePlaceButtons();
+          renderPieceList();
+          syncPieceEditor();
+        };
+        let badges = "";
+        if (p.isRoyal) badges += `<span class="badge badge-royal">Royal</span> `;
+        if (p.isGuard) badges += `<span class="badge badge-guard">Guard</span>`;
+        chip.innerHTML = `<span class="sym">${p.symbol}</span><div class="meta"><strong>${p.name}</strong><div>${badges}</div></div>`;
+        list.appendChild(chip);
+      });
+      syncPieceEditor();
+    }
+
+    function syncPieceEditor() {
+      const p = config.pieces[selectedPieceId];
+      if (!p) return;
+      document.getElementById("peName").value = p.name;
+      document.getElementById("peSymbol").value = p.symbol;
+      document.getElementById("peRoyal").checked = !!p.isRoyal;
+      document.getElementById("peGuard").checked = !!p.isGuard;
+      document.getElementById("peHasFirstMove").checked = !!p.hasFirstMove;
+      document.getElementById("peCanPromote").checked = !!p.canPromote;
+
+      const sel = document.getElementById("pePromoteTo");
+      sel.innerHTML = "";
+      Object.values(config.pieces).forEach(opt => {
+        const o = document.createElement("option");
+        o.value = opt.id;
+        o.textContent = `${opt.symbol} ${opt.name}`;
+        if ((p.promoteTo || "queen") === opt.id) o.selected = true;
+        sel.appendChild(o);
+      });
+      document.getElementById("pePromoteToWrap").style.display = p.canPromote ? "flex" : "none";
+
+      if (gridLayer === "first" && !p.hasFirstMove) gridLayer = "normal";
+      updateGridLayerButtons();
+      renderMoveGrid();
+    }
+
+    function setGridLayer(layer) {
+      const p = config.pieces[selectedPieceId];
+      if (layer === "first" && p && !p.hasFirstMove) {
+        p.hasFirstMove = true;
+        document.getElementById("peHasFirstMove").checked = true;
+      }
+      gridLayer = layer;
+      updateGridLayerButtons();
+      renderMoveGrid();
+    }
+
+    function updateGridLayerButtons() {
+      document.getElementById("gridLayerNormal").classList.toggle("btn-primary", gridLayer === "normal");
+      document.getElementById("gridLayerFirst").classList.toggle("btn-primary", gridLayer === "first");
+    }
+
+    function updatePieceField(field, value) {
+      const p = config.pieces[selectedPieceId];
+      if (!p) return;
+      p[field] = value;
+      if (field === "hasFirstMove" && value && !p.firstMoves) p.firstMoves = {};
+      if (field === "canPromote") {
+        document.getElementById("pePromoteToWrap").style.display = value ? "flex" : "none";
+      }
+      renderPieceList();
+      renderBoard();
+    }
+
+    function createNewPiece() {
+      const id = "custom_" + Date.now();
+      config.pieces[id] = {
+        id, name: "Custom Piece", symbol: "⚔", isRoyal: false, isGuard: false,
+        hasFirstMove: false, canPromote: false, promoteTo: "queen",
+        moves: { "-1,0":"both","1,0":"both","0,-1":"both","0,1":"both" },
+        firstMoves: {}
+      };
+      selectedPieceId = id;
+      renderPieceList();
+      showToast("Created new piece!");
+    }
+
+    function deleteSelectedPiece() {
+      const keys = Object.keys(config.pieces);
+      if (keys.length <= 1) return showToast("Keep at least 1 piece type!");
+      const delId = selectedPieceId;
+      delete config.pieces[delId];
+      // Clear removed pieces from board
+      for (let r = 0; r < config.rows; r++) {
+        for (let c = 0; c < config.cols; c++) {
+          if (config.startingBoard[r][c]?.type === delId) config.startingBoard[r][c] = null;
+        }
+      }
+      selectedPieceId = Object.keys(config.pieces)[0];
+      renderPieceList();
+      renderBoard();
+    }
+
+    function setGridTool(tool) {
+      gridTool = tool;
+      document.querySelectorAll(".paint-tool").forEach(b => b.classList.toggle("active", b.dataset.tool === tool));
+    }
+
+    function renderMoveGrid() {
+      const grid = document.getElementById("moveGrid");
+      grid.innerHTML = "";
+      const p = config.pieces[selectedPieceId];
+      if (!p) return;
+      if (!p.firstMoves) p.firstMoves = {};
+      const activeMap = gridLayer === "first" ? p.firstMoves : p.moves;
+
+      for (let dr = -3; dr <= 3; dr++) {
+        for (let dc = -3; dc <= 3; dc++) {
+          const cell = document.createElement("div");
+          if (dr === 0 && dc === 0) {
+            cell.className = "mg-cell center";
+            cell.textContent = p.symbol;
+          } else {
+            const key = `${dr},${dc}`;
+            const val = activeMap[key];
+            cell.className = "mg-cell" + (val ? " t-" + val : "");
+            const labels = {
+              both: "●",
+              move: "M",
+              cap: "×",
+              jump: "J",
+              slide: "➜",
+              guard: "🛡",
+              guard_move: "🛡M",
+              guard_move_capture: "🛡●"
+            };
+            cell.textContent = val ? labels[val] || "" : "";
+            cell.title = `(${dr}, ${dc}) [${gridLayer === "first" ? "First Move" : "Normal"}] - click to apply ${gridTool}`;
+            cell.onclick = () => {
+              if (gridTool === "erase" || activeMap[key] === gridTool) {
+                delete activeMap[key];
+              } else {
+                activeMap[key] = gridTool;
+              }
+              renderMoveGrid();
+              renderBoard();
+            };
+          }
+          grid.appendChild(cell);
+        }
+      }
+    }
+
+    function setPlaceTeam(t) {
+      placeTeam = t;
+      eraserMode = false;
+      updatePlaceButtons();
+    }
+    function setEraser(on) {
+      eraserMode = on;
+      updatePlaceButtons();
+    }
+    function updatePlaceButtons() {
+      document.getElementById("teamWhiteBtn").classList.toggle("btn-primary", placeTeam === "w");
+      document.getElementById("teamBlackBtn").classList.toggle("btn-primary", placeTeam === "b");
+      document.getElementById("toolPlaceBtn").classList.toggle("btn-primary", !eraserMode);
+      document.getElementById("toolEraseBtn").classList.toggle("active", eraserMode);
+    }
+
+    // =========================================================================
+    // RULES & GUARD WALL ENGINE
+    // =========================================================================
+    function inBounds(r, c) {
+      return r >= 0 && r < config.rows && c >= 0 && c < config.cols;
+    }
+
+    function getGuardedSet(board, byTeam) {
+      const guarded = new Set();
+      for (let r = 0; r < config.rows; r++) {
+        for (let c = 0; c < config.cols; c++) {
+          const cell = board[r][c];
+          if (!cell || cell.team !== byTeam) continue;
+          const pDef = config.pieces[cell.type];
+          if (!pDef) continue;
+          const dir = cell.team === "w" ? 1 : -1;
+          for (const [k, mode] of Object.entries(pDef.moves)) {
+            if (mode !== "guard" && mode !== "guard_move" && mode !== "guard_move_capture") continue;
+            const [dr, dc] = k.split(",").map(Number);
+            const nr = r + dr * dir;
+            const nc = c + dc * dir;
+            if (inBounds(nr, nc)) guarded.add(`${nr},${nc}`);
+          }
+        }
+      }
+      return guarded;
+    }
+
+    function getPieceMoves(board, r, c, ignoreGuardCheck = false) {
+      const cell = board[r][c];
+      if (!cell) return [];
+      const pDef = config.pieces[cell.type];
+      if (!pDef) return [];
+      const enemy = cell.team === "w" ? "b" : "w";
+      const enemyGuarded = (!ignoreGuardCheck && pDef.isRoyal) ? getGuardedSet(board, enemy) : new Set();
+      const dir = cell.team === "w" ? 1 : -1;
+      const results = [];
+
+      // Combine normal moves with special first-move offsets if piece hasn't moved yet
+      const combinedMoves = { ...pDef.moves };
+      if (pDef.hasFirstMove && !cell.hasMoved && pDef.firstMoves) {
+        Object.assign(combinedMoves, pDef.firstMoves);
+      }
+
+      for (const [k, mode] of Object.entries(combinedMoves)) {
+        if (mode === "guard") continue;
+        const [rawDr, rawDc] = k.split(",").map(Number);
+        const dr = rawDr * dir;
+        const dc = rawDc * dir;
+
+        if (mode === "slide") {
+          let nr = r + dr, nc = c + dc;
+          while (inBounds(nr, nc)) {
+            const target = board[nr][nc];
+            if (pDef.isRoyal && enemyGuarded.has(`${nr},${nc}`)) break;
+            if (!target) {
+              results.push({ r: nr, c: nc, isCap: false });
+            } else {
+              if (target.team !== cell.team) results.push({ r: nr, c: nc, isCap: true });
+              break;
+            }
+            nr += dr; nc += dc;
+          }
+        } else {
+          const nr = r + dr, nc = c + dc;
+          if (!inBounds(nr, nc)) continue;
+          if (pDef.isRoyal && enemyGuarded.has(`${nr},${nc}`)) continue;
+          const target = board[nr][nc];
+          if ((mode === "move" || mode === "guard_move") && !target) {
+            results.push({ r: nr, c: nc, isCap: false });
+          } else if (mode === "cap" && target && target.team !== cell.team) {
+            results.push({ r: nr, c: nc, isCap: true });
+          } else if ((mode === "both" || mode === "jump" || mode === "guard_move_capture") && (!target || target.team !== cell.team)) {
+            results.push({ r: nr, c: nc, isCap: !!target });
+          }
+        }
+      }
+      return results;
+    }
+
+    function getLegalMovesForPiece(board, r, c) {
+      const cell = board[r][c];
+      if (!cell) return [];
+      let moves = getPieceMoves(board, r, c, false);
+
+      // Never allow capturing the enemy Royal directly unless Direct King Capture is enabled
+      if (!config.rules.captureRoyal) {
+        moves = moves.filter(m => {
+          const t = board[m.r][m.c];
+          return !(t && config.pieces[t.type]?.isRoyal);
+        });
+      }
+
+      // Filter out moves that leave our own Royal in check (strict chess legality)
+      if (config.rules.preventSelfCheck || config.rules.mustEscapeCheck) {
+        const enemy = cell.team === "w" ? "b" : "w";
+        moves = moves.filter(m => {
+          const sim = cloneMatrix(board);
+          sim[m.r][m.c] = { ...sim[r][c], hasMoved: true };
+          sim[r][c] = null;
+          const royal = findRoyal(sim, cell.team);
+          if (!royal) return true;
+          return !isSquareAttacked(sim, royal.r, royal.c, enemy);
+        });
+      }
+
+      return moves;
+    }
+
+    function isSquareAttacked(board, tr, tc, byTeam) {
+      for (let r = 0; r < config.rows; r++) {
+        for (let c = 0; c < config.cols; c++) {
+          const cell = board[r][c];
+          if (!cell || cell.team !== byTeam) continue;
+          const moves = getPieceMoves(board, r, c, true);
+          if (moves.some(m => m.r === tr && m.c === tc)) return true;
+        }
+      }
+      return false;
+    }
+
+    function findRoyal(board, team) {
+      for (let r = 0; r < config.rows; r++) {
+        for (let c = 0; c < config.cols; c++) {
+          const cell = board[r][c];
+          if (cell && cell.team === team && config.pieces[cell.type]?.isRoyal) return { r, c };
+        }
+      }
+      return null;
+    }
+
+    function getAllLegalMoves(board, team) {
+      const list = [];
+      for (let r = 0; r < config.rows; r++) {
+        for (let c = 0; c < config.cols; c++) {
+          const cell = board[r][c];
+          if (!cell || cell.team !== team) continue;
+          const moves = getLegalMovesForPiece(board, r, c);
+          moves.forEach(m => list.push({ fromR: r, fromC: c, toR: m.r, toC: m.c, isCap: m.isCap }));
+        }
+      }
+      if (config.rules.forceCapture && list.some(m => m.isCap)) {
+        return list.filter(m => m.isCap);
+      }
+      return list;
+    }
+
+    function countPieces(board, team) {
+      let n = 0;
+      for (let r = 0; r < config.rows; r++) {
+        for (let c = 0; c < config.cols; c++) if (board[r][c]?.team === team) n++;
+      }
+      return n;
+    }
+
+    // =========================================================================
+    // PLAY MODE
+    // =========================================================================
+    function resetPlayMode() {
+      playBoard = cloneMatrix(config.startingBoard);
+      for (let r = 0; r < config.rows; r++) {
+        for (let c = 0; c < config.cols; c++) {
+          if (playBoard[r][c]) playBoard[r][c].hasMoved = false;
+        }
+      }
+      turn = "w";
+      selectedSq = null;
+      legalTargets = [];
+      gameOver = false;
+      moveHistory = [];
+      captureCounts = { w: 0, b: 0 };
+      turnNumber = 1;
+      const undoBtn = document.getElementById("btnUndo");
+      if (undoBtn) undoBtn.disabled = true;
+      updateStatusUI();
+      renderBoard();
+    }
+
+    function undoLastMove() {
+      if (moveHistory.length === 0) return;
+      const prev = moveHistory.pop();
+      playBoard = prev.board;
+      turn = prev.turn;
+      if (prev.captureCounts) captureCounts = { ...prev.captureCounts };
+      if (prev.turnNumber) turnNumber = prev.turnNumber;
+      gameOver = false;
+      selectedSq = null;
+      legalTargets = [];
+      document.getElementById("btnUndo").disabled = moveHistory.length === 0;
+      updateStatusUI();
+      renderBoard();
+      showToast("Undid last move");
+    }
+
+    function updateStatusUI() {
+      if (appMode !== "play") return;
+      const dot = document.getElementById("turnDot");
+      dot.style.background = turn === "w" ? "#ffffff" : "#0f172a";
+      const label = turn === "w" ? "White's Turn" : "Black's Turn";
+      const royal = findRoyal(playBoard, turn);
+      const enemy = turn === "w" ? "b" : "w";
+      const inCheck = royal && isSquareAttacked(playBoard, royal.r, royal.c, enemy);
+      const st = document.getElementById("statusText");
+      if (gameOver) {
+        st.textContent = "Game Over";
+      } else if (inCheck) {
+        st.innerHTML = `${label} <span class="check-banner">CHECK!</span>`;
+      } else {
+        st.textContent = label;
+      }
+    }
+
+    function handleSquareClick(r, c) {
+      if (appMode === "design") {
+        if (eraserMode) {
+          config.startingBoard[r][c] = null;
+        } else {
+          config.startingBoard[r][c] = { type: selectedPieceId, team: placeTeam };
+        }
+        renderBoard();
+        return;
+      }
+
+      if (gameOver) return;
+
+      // Check if clicking a legal move target
+      if (selectedSq) {
+        const move = legalTargets.find(m => m.r === r && m.c === c);
+        if (move) {
+          executeMove(selectedSq.r, selectedSq.c, r, c);
+          return;
+        }
+      }
+
+      // Otherwise select a piece of current turn
+      const cell = playBoard[r][c];
+      if (cell && cell.team === turn) {
+        selectedSq = { r, c };
+        const allLegal = getAllLegalMoves(playBoard, turn);
+        legalTargets = allLegal
+          .filter(m => m.fromR === r && m.fromC === c)
+          .map(m => ({ r: m.toR, c: m.toC, isCap: m.isCap }));
+      } else {
+        selectedSq = null;
+        legalTargets = [];
+      }
+      renderBoard();
+    }
+
+    function executeMove(fr, fc, tr, tc) {
+      // Save snapshot for Undo
+      moveHistory.push({
+        board: cloneMatrix(playBoard),
+        turn,
+        captureCounts: { ...captureCounts },
+        turnNumber
+      });
+      document.getElementById("btnUndo").disabled = false;
+
+      const moving = { ...playBoard[fr][fc], hasMoved: true };
+      const captured = playBoard[tr][tc];
+      const movingDef = config.pieces[moving.type];
+
+      if (captured) captureCounts[moving.team] = (captureCounts[moving.team] || 0) + 1;
+      turnNumber++;
+
+      // Handle Promotion on back rank
+      if (movingDef?.canPromote && ((moving.team === "w" && tr === 0) || (moving.team === "b" && tr === config.rows - 1))) {
+        const promoTarget = movingDef.promoteTo && config.pieces[movingDef.promoteTo] ? movingDef.promoteTo : "queen";
+        if (config.pieces[promoTarget]) {
+          moving.type = promoTarget;
+          showToast(`${movingDef.name} promoted to ${config.pieces[promoTarget].name}!`);
+        }
+      }
+
+      playBoard[tr][tc] = moving;
+      playBoard[fr][fc] = null;
+      selectedSq = null;
+      legalTargets = [];
+
+      const winner = moving.team === "w" ? "White" : "Black";
+      const loser = moving.team === "w" ? "Black" : "White";
+      const nextTeam = moving.team === "w" ? "b" : "w";
+
+      // 1. Capture the Royal (only if enabled)
+      if (config.rules.captureRoyal && captured && config.pieces[captured.type]?.isRoyal) {
+        return endGame("👑", `${winner} Wins!`, `Captured the enemy Royal!`);
+      }
+
+      // 2. Back Rank Goal
+      if (config.rules.backRank) {
+        if ((moving.team === "w" && tr === 0) || (moving.team === "b" && tr === config.rows - 1)) {
+          return endGame("🏁", `${winner} Wins!`, `Reached the opposite back rank!`);
+        }
+      }
+
+      // 3. Elimination
+      if (config.rules.elimination && countPieces(playBoard, nextTeam) === 0) {
+        return endGame("💥", config.messages.elimination || "Total Wipeout!", `${winner} captured all enemy pieces!`);
+      }
+
+      // 4. Custom Endings Builder Evaluation
+      if (config.customEndings && config.customEndings.length > 0) {
+        for (const ce of config.customEndings) {
+          let triggered = false;
+          if (ce.trigger === "reach_zone") {
+            const matchesPiece = ce.targetPiece === "any" || moving.type === ce.targetPiece;
+            const atGoal = (moving.team === "w" && tr === 0) || (moving.team === "b" && tr === config.rows - 1);
+            if (matchesPiece && atGoal) triggered = true;
+          } else if (ce.trigger === "capture_count") {
+            if ((captureCounts[moving.team] || 0) >= (ce.threshold || 1)) triggered = true;
+          } else if (ce.trigger === "survive_turns") {
+            if (turnNumber >= (ce.threshold || 10)) triggered = true;
+          } else if (ce.trigger === "pieces_remaining") {
+            if (countPieces(playBoard, nextTeam) <= (ce.threshold ?? 1)) triggered = true;
+          } else if (ce.trigger === "king_surrounded") {
+            const er = findRoyal(playBoard, nextTeam);
+            if (er && getPieceMoves(playBoard, er.r, er.c, false).length === 0) triggered = true;
+          } else if (ce.trigger === "piece_captured") {
+            if (ce.targetPiece !== "any") {
+              let left = 0;
+              for (let r = 0; r < config.rows; r++) for (let c = 0; c < config.cols; c++) {
+                if (playBoard[r][c]?.team === nextTeam && playBoard[r][c]?.type === ce.targetPiece) left++;
+              }
+              if (left === 0) triggered = true;
+            }
+          }
+          if (triggered) {
+            if (ce.outcome === "draw") return endGame("🤝", ce.name, "Custom ending triggered: Draw!");
+            const outWinner = ce.outcome === "win" ? winner : loser;
+            return endGame("⭐", ce.name, `${outWinner} wins! (Custom Ending)`);
+          }
+        }
+      }
+
+      turn = nextTeam;
+      const royal = findRoyal(playBoard, turn);
+      const allMoves = getAllLegalMoves(playBoard, turn);
+
+      // 5. Super Checkmate (Guard Wall Ending)
+      if (royal && config.rules.superCheckmate) {
+        const enemyGuarded = getGuardedSet(playBoard, moving.team);
+        const rawRoyalMoves = getPieceMoves(playBoard, royal.r, royal.c, true);
+        const blockedByGuard = rawRoyalMoves.some(m => enemyGuarded.has(`${m.r},${m.c}`));
+        const filteredRoyalMoves = getLegalMovesForPiece(playBoard, royal.r, royal.c);
+        if (blockedByGuard && filteredRoyalMoves.length === 0 && allMoves.length === 0) {
+          return endGame("🛡", config.messages.superCheckmate || "WALLED OUT!", `${winner} trapped the Royal behind a Guard Wall!`);
+        }
+      }
+
+      // 6. Standard Checkmate / Stalemate
+      if (allMoves.length === 0) {
+        const inCheck = royal && isSquareAttacked(playBoard, royal.r, royal.c, moving.team);
+        if (inCheck && config.rules.checkmate) {
+          return endGame("🏆", config.messages.checkmate || "Checkmate!", `${winner} wins by Checkmate!`);
+        }
+        if (config.rules.stalemate) {
+          return endGame("🤝", "Stalemate!", "No legal moves remain — it's a draw!");
+        }
+      }
+
+      updateStatusUI();
+      renderBoard();
+    }
+
+    function resignGame() {
+      if (gameOver) return;
+      const winner = turn === "w" ? "Black" : "White";
+      endGame("🏳", `${winner} Wins!`, `${turn === "w" ? "White" : "Black"} resigned.`);
+    }
+
+    function offerDraw() {
+      if (gameOver) return;
+      const offerer = turn === "w" ? "White" : "Black";
+      showModal("🤝", "Draw Offer", `${offerer} offers a draw. Do you accept?`, [
+        { label: "Accept Draw", cls: "btn-success", fn: () => { closeModal(); endGame("🤝", "Draw Agreed!", "Both players agreed to a draw."); } },
+        { label: "Decline", cls: "btn", fn: closeModal }
+      ]);
+    }
+
+    function endGame(icon, title, body) {
+      gameOver = true;
+      updateStatusUI();
+      renderBoard();
+      showModal(icon, title, body, [
+        { label: "↺ Play Again", cls: "btn-primary", fn: () => { closeModal(); resetPlayMode(); } },
+        { label: "Close", cls: "btn", fn: closeModal }
+      ]);
+    }
+
+    // =========================================================================
+    // RENDER BOARD
+    // =========================================================================
+    function renderBoard() {
+      const boardEl = document.getElementById("board");
+      const frame = document.getElementById("boardFrame");
+      frame.style.borderColor = config.borderColor;
+      boardEl.style.gridTemplateColumns = `repeat(${config.cols}, 1fr)`;
+      boardEl.style.gridTemplateRows = `repeat(${config.rows}, 1fr)`;
+      boardEl.innerHTML = "";
+
+      const activeBoard = appMode === "play" ? playBoard : config.startingBoard;
+      const guardedW = config.showGuards ? getGuardedSet(activeBoard, "w") : new Set();
+      const guardedB = config.showGuards ? getGuardedSet(activeBoard, "b") : new Set();
+
+      const royalW = appMode === "play" ? findRoyal(activeBoard, "w") : null;
+      const royalB = appMode === "play" ? findRoyal(activeBoard, "b") : null;
+      const checkW = royalW && isSquareAttacked(activeBoard, royalW.r, royalW.c, "b");
+      const checkB = royalB && isSquareAttacked(activeBoard, royalB.r, royalB.c, "w");
+
+      for (let r = 0; r < config.rows; r++) {
+        for (let c = 0; c < config.cols; c++) {
+          const sq = document.createElement("div");
+          const isLight = (r + c) % 2 === 0;
+          sq.className = "sq";
+          sq.style.backgroundColor = isLight ? config.lightColor : config.darkColor;
+
+          if (selectedSq && selectedSq.r === r && selectedSq.c === c) sq.classList.add("selected");
+          const lt = legalTargets.find(m => m.r === r && m.c === c);
+          if (lt) sq.classList.add(lt.isCap ? "legal-cap" : "legal-move");
+
+          const key = `${r},${c}`;
+          if (guardedW.has(key) || guardedB.has(key)) sq.classList.add("guarded-aura");
+          if ((checkW && royalW.r === r && royalW.c === c) || (checkB && royalB.r === r && royalB.c === c)) {
+            sq.classList.add("in-check");
+          }
+
+          if (config.showCoords) {
+            if (c === 0) {
+              const lr = document.createElement("span");
+              lr.className = "coord-r";
+              lr.style.color = isLight ? config.darkColor : config.lightColor;
+              lr.textContent = config.rows - r;
+              sq.appendChild(lr);
+            }
+            if (r === config.rows - 1) {
+              const lc = document.createElement("span");
+              lc.className = "coord-c";
+              lc.style.color = isLight ? config.darkColor : config.lightColor;
+              lc.textContent = String.fromCharCode(97 + c);
+              sq.appendChild(lc);
+            }
+          }
+
+          const cell = activeBoard[r]?.[c];
+          if (cell && config.pieces[cell.type]) {
+            const span = document.createElement("span");
+            const rawSym = config.pieces[cell.type].symbol;
+            const autoStyle = config.style?.autoTeamFill;
+            span.className = `piece-glyph ${cell.team === "w" ? "piece-white" : "piece-black"} ${autoStyle ? (cell.team === "w" ? "auto-styled-w" : "auto-styled-b") : "raw-emoji"}`;
+            if (autoStyle) {
+              span.style.color = cell.team === "w" ? (config.style.whiteColor || "#f8fafc") : (config.style.blackColor || "#1e293b");
+            }
+            span.textContent = getDisplayGlyph(rawSym);
+            sq.appendChild(span);
+          }
+
+          sq.onmousedown = (e) => {
+            if (appMode !== "design") return;
+            e.preventDefault();
+            isDraggingPaint = true;
+            dragButton = e.button;
+            if (e.button === 2) {
+              config.startingBoard[r][c] = null;
+            } else if (e.button === 0) {
+              config.startingBoard[r][c] = eraserMode ? null : { type: selectedPieceId, team: placeTeam };
+            }
+            renderBoard();
+          };
+          sq.onmouseenter = () => {
+            if (appMode !== "design" || !isDraggingPaint) return;
+            if (dragButton === 2) {
+              config.startingBoard[r][c] = null;
+            } else if (dragButton === 0) {
+              config.startingBoard[r][c] = eraserMode ? null : { type: selectedPieceId, team: placeTeam };
+            }
+            renderBoard();
+          };
+          sq.onclick = () => {
+            if (appMode === "play") handleSquareClick(r, c);
+          };
+          sq.oncontextmenu = (e) => {
+            e.preventDefault();
+          };
+          boardEl.appendChild(sq);
+        }
+      }
+    }
+
+    // =========================================================================
+    // EXPORT STANDALONE HTML, JSON PROJECT & IFRAME EMBED
+    // =========================================================================
+    function downloadProjectJson() {
+      const json = JSON.stringify(config, null, 2);
+      const blob = new Blob([json], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = (config.title || "custom-game").toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".cbgm.json";
+      a.click();
+      showToast("Project .json downloaded!");
+    }
+
+    function handleImportFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const text = String(reader.result || "");
+          let parsed = null;
+          if (file.name.endsWith(".json")) {
+            parsed = JSON.parse(text);
+          } else {
+            const m = text.match(/<script[^>]*id="cbgm-project-data"[^>]*>([\s\S]*?)<\/script>/i);
+            if (m && m[1]) parsed = JSON.parse(m[1]);
+          }
+          if (!parsed || !parsed.pieces || !parsed.startingBoard) {
+            return showToast("Invalid project file!");
+          }
+          config = {
+            ...config,
+            ...parsed,
+            style: { autoTeamFill: true, autoColorNew: true, whiteColor: "#f8fafc", blackColor: "#1e293b", ...(parsed.style || {}) },
+            rules: { ...config.rules, ...(parsed.rules || {}) },
+            customEndings: Array.isArray(parsed.customEndings) ? parsed.customEndings : []
+          };
+          document.getElementById("gameTitleInput").value = config.title || "Imported Game";
+          document.getElementById("rowsInput").value = config.rows;
+          document.getElementById("colsInput").value = config.cols;
+          document.getElementById("lightColorInput").value = config.lightColor;
+          document.getElementById("darkColorInput").value = config.darkColor;
+          document.getElementById("borderColorInput").value = config.borderColor;
+          document.getElementById("autoTeamFillInput").checked = !!config.style.autoTeamFill;
+          document.getElementById("whiteTeamColorInput").value = config.style.whiteColor;
+          document.getElementById("blackTeamColorInput").value = config.style.blackColor;
+          selectedPieceId = Object.keys(config.pieces)[0];
+          syncRuleInputs();
+          renderPieceList();
+          renderMoveGrid();
+          renderCustomEndings();
+          if (appMode === "play") resetPlayMode(); else renderBoard();
+          generateExports();
+          showToast(`Imported "${config.title}"!`);
+        } catch (err) {
+          showToast("Failed to parse file!");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function buildStandaloneHtml() {
+      const dataJson = JSON.stringify(config).replace(/<\/script/gi, "<\\/script");
+      return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>${config.title}</title>
+<style>
+  body{margin:0;background:#0f172a;color:#f8fafc;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:16px;box-sizing:border-box}
+  h1{margin:0 0 8px;font-size:1.3rem}
+  .bar{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap;justify-content:center}
+  button{background:#334155;color:#fff;border:1px solid #475569;padding:6px 12px;border-radius:8px;cursor:pointer;font-weight:600}
+  button:hover:not(:disabled){background:#475569}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .frame{padding:10px;border-radius:14px;border:4px solid ${config.borderColor};background:#1e293b}
+  .board{display:grid;width:min(88vw,500px);height:min(88vw,500px);border-radius:6px;overflow:hidden;user-select:none}
+  .sq{position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:clamp(1.1rem,4vw,2.3rem)}
+  .pw{color:${config.style?.whiteColor || '#f8fafc'};text-shadow:0 2px 4px rgba(0,0,0,.85)}.pb{color:${config.style?.blackColor || '#1e293b'};text-shadow:0 1px 2px rgba(255,255,255,.55)}
+  .sel{box-shadow:inset 0 0 0 4px #6366f1}.mv::after{content:"";width:26%;height:26%;border-radius:50%;background:rgba(16,185,129,.85);position:absolute}
+  .cp::after{content:"";width:80%;height:80%;border-radius:50%;border:4px solid #ef4444;position:absolute}
+  .chk{background:radial-gradient(circle,rgba(239,68,68,.9) 0%,rgba(239,68,68,.3) 70%,transparent 100%)!important}
+  .gd{background-image:repeating-linear-gradient(45deg,rgba(6,182,212,.25),rgba(6,182,212,.25) 6px,transparent 6px,transparent 12px)}
+  #msg{margin-top:12px;font-weight:700;color:#67e8f9}
+</style>
+</head>
+<body>
+<h1>${config.title}</h1>
+<div class="bar"><span id="turn">White's Turn</span><button id="uBtn" onclick="undo()" disabled>↩ Undo</button><button onclick="reset()">↺ Reset</button><button onclick="resign()">🏳 Resign</button></div>
+<div class="frame"><div class="board" id="board"></div></div>
+<div id="msg"></div>
+<script type="application/json" id="cbgm-project-data">${dataJson}<\/script>
+<script>
+const CFG=JSON.parse(document.getElementById('cbgm-project-data').textContent);
+const SOLID={"♔":"♚","♕":"♛","♖":"♜","♗":"♝","♘":"♞","♙":"♟"};
+let board,turn='w',sel=null,leg=[],over=false,hist=[],caps={w:0,b:0},tnum=1;
+const clone=m=>m.map(r=>r.map(c=>c?{...c}:null));
+const inB=(r,c)=>r>=0&&r<CFG.rows&&c>=0&&c<CFG.cols;
+function guards(b,team){const s=new Set();for(let r=0;r<CFG.rows;r++)for(let c=0;c<CFG.cols;c++){const x=b[r][c];if(!x||x.team!==team)continue;const d=x.team==='w'?1:-1;for(const[k,m]of Object.entries(CFG.pieces[x.type].moves)){if(m!=='guard'&&m!=='guard_move'&&m!=='guard_move_capture')continue;const[dr,dc]=k.split(',').map(Number);if(inB(r+dr*d,c+dc*d))s.add((r+dr*d)+','+(c+dc*d))}}return s}
+function movesFor(b,r,c,ign=false){const x=b[r][c];if(!x)return[];const p=CFG.pieces[x.type],en=x.team==='w'?'b':'w',g=(!ign&&p.isRoyal)?guards(b,en):new Set(),d=x.team==='w'?1:-1,res=[],mv={...p.moves};if(p.hasFirstMove&&!x.hasMoved&&p.firstMoves)Object.assign(mv,p.firstMoves);for(const[k,m]of Object.entries(mv)){if(m==='guard')continue;const[rr,cc]=k.split(',').map(Number),dr=rr*d,dc=cc*d;if(m==='slide'){let nr=r+dr,nc=c+dc;while(inB(nr,nc)){if(p.isRoyal&&g.has(nr+','+nc))break;const t=b[nr][nc];if(!t)res.push({r:nr,c:nc,cap:false});else{if(t.team!==x.team)res.push({r:nr,c:nc,cap:true});break}nr+=dr;nc+=dc}}else{const nr=r+dr,nc=c+dc;if(!inB(nr,nc)||(p.isRoyal&&g.has(nr+','+nc)))continue;const t=b[nr][nc];if((m==='move'||m==='guard_move')&&!t)res.push({r:nr,c:nc,cap:false});else if(m==='cap'&&t&&t.team!==x.team)res.push({r:nr,c:nc,cap:true});else if((m==='both'||m==='jump'||m==='guard_move_capture')&&(!t||t.team!==x.team))res.push({r:nr,c:nc,cap:!!t})}}return res}
+function findR(b,team){for(let r=0;r<CFG.rows;r++)for(let c=0;c<CFG.cols;c++){const x=b[r][c];if(x&&x.team===team&&CFG.pieces[x.type].isRoyal)return{r,c}}return null}
+function attacked(b,tr,tc,by){for(let r=0;r<CFG.rows;r++)for(let c=0;c<CFG.cols;c++){const x=b[r][c];if(x&&x.team===by&&movesFor(b,r,c,true).some(m=>m.r===tr&&m.c===tc))return true}return false}
+function legalFor(b,r,c){const x=b[r][c];if(!x)return[];let ms=movesFor(b,r,c,false);if(!CFG.rules.captureRoyal)ms=ms.filter(m=>{const t=b[m.r][m.c];return!(t&&CFG.pieces[t.type].isRoyal)});if(CFG.rules.preventSelfCheck||CFG.rules.mustEscapeCheck){const en=x.team==='w'?'b':'w';ms=ms.filter(m=>{const s=clone(b);s[m.r][m.c]={...s[r][c],hasMoved:true};s[r][c]=null;const ry=findR(s,x.team);return!ry||!attacked(s,ry.r,ry.c,en)})}return ms}
+function allLegal(b,team){const out=[];for(let r=0;r<CFG.rows;r++)for(let c=0;c<CFG.cols;c++){const x=b[r][c];if(x&&x.team===team)legalFor(b,r,c).forEach(m=>out.push({fr:r,fc:c,r:m.r,c:m.c,cap:m.cap}))}return CFG.rules.forceCapture&&out.some(m=>m.cap)?out.filter(m=>m.cap):out}
+function reset(){board=clone(CFG.startingBoard);for(let r=0;r<CFG.rows;r++)for(let c=0;c<CFG.cols;c++)if(board[r][c])board[r][c].hasMoved=false;turn='w';sel=null;leg=[];over=false;hist=[];caps={w:0,b:0};tnum=1;document.getElementById('uBtn').disabled=true;document.getElementById('msg').textContent='';draw()}
+function undo(){if(!hist.length)return;const h=hist.pop();board=h.b;turn=h.t;caps=h.c;tnum=h.n;over=false;sel=null;leg=[];document.getElementById('uBtn').disabled=!hist.length;document.getElementById('msg').textContent='';draw()}
+function resign(){if(over)return;over=true;document.getElementById('msg').textContent=(turn==='w'?'Black':'White')+' Wins by Resignation!'}
+function clickSq(r,c){if(over)return;if(sel){const mv=leg.find(m=>m.r===r&&m.c===c);if(mv){hist.push({b:clone(board),t:turn,c:{...caps},n:tnum});document.getElementById('uBtn').disabled=false;const cap=board[r][c],m={...board[sel.r][sel.c],hasMoved:true},pd=CFG.pieces[m.type];if(cap)caps[m.team]=(caps[m.team]||0)+1;tnum++;if(pd&&pd.canPromote&&((m.team==='w'&&r===0)||(m.team==='b'&&r===CFG.rows-1))){const pt=pd.promoteTo&&CFG.pieces[pd.promoteTo]?pd.promoteTo:'queen';if(CFG.pieces[pt])m.type=pt}board[r][c]=m;board[sel.r][sel.c]=null;sel=null;leg=[];const W=turn==='w'?'White':'Black',nt=turn==='w'?'b':'w';if(CFG.rules.captureRoyal&&cap&&CFG.pieces[cap.type].isRoyal){over=true;document.getElementById('msg').textContent=W+' Wins!';draw();return}turn=nt;const ry=findR(board,turn),all=allLegal(board,turn);if(all.length===0){const ic=ry&&attacked(board,ry.r,ry.c,m.team);over=true;document.getElementById('msg').textContent=ic?W+' Wins by Checkmate!':'Stalemate — Draw!'}draw();return}}const x=board[r][c];if(x&&x.team===turn){sel={r,c};leg=allLegal(board,turn).filter(m=>m.fr===r&&m.fc===c)}else{sel=null;leg=[]}draw()}
+function draw(){const el=document.getElementById('board');el.style.gridTemplateColumns='repeat('+CFG.cols+',1fr)';el.style.gridTemplateRows='repeat('+CFG.rows+',1fr)';el.innerHTML='';const gW=CFG.showGuards?guards(board,'w'):new Set(),gB=CFG.showGuards?guards(board,'b'):new Set(),ry=findR(board,turn),ic=ry&&attacked(board,ry.r,ry.c,turn==='w'?'b':'w');document.getElementById('turn').textContent=over?'Game Over':(turn==='w'?"White's Turn":"Black's Turn")+(ic?' — CHECK!':'');for(let r=0;r<CFG.rows;r++)for(let c=0;c<CFG.cols;c++){const sq=document.createElement('div');sq.className='sq';sq.style.background=(r+c)%2===0?CFG.lightColor:CFG.darkColor;if(sel&&sel.r===r&&sel.c===c)sq.classList.add('sel');const l=leg.find(m=>m.r===r&&m.c===c);if(l)sq.classList.add(l.cap?'cp':'mv');if(gW.has(r+','+c)||gB.has(r+','+c))sq.classList.add('gd');if(ic&&ry.r===r&&ry.c===c)sq.classList.add('chk');const x=board[r][c];if(x&&CFG.pieces[x.type]){const sp=document.createElement('span');sp.className=x.team==='w'?'pw':'pb';const sym=CFG.pieces[x.type].symbol;sp.textContent=(CFG.style&&CFG.style.autoTeamFill&&SOLID[sym])?SOLID[sym]:sym;sq.appendChild(sp)}sq.onclick=()=>clickSq(r,c);el.appendChild(sq)}}
+reset();
+<\/script>
+</body>
+</html>`;
+    }
+
+    function generateExports() {
+      const html = buildStandaloneHtml();
+      document.getElementById("exportHtmlBox").value = html;
+      const escaped = html.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+      document.getElementById("exportIframeBox").value =
+        `<iframe srcdoc="${escaped}" width="100%" height="620" style="border:none;border-radius:12px;" title="${config.title}"></iframe>`;
+    }
+
+    function downloadHtmlFile() {
+      const html = buildStandaloneHtml();
+      const blob = new Blob([html], { type: "text/html" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = (config.title || "custom-game").toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".html";
+      a.click();
+    }
+
+    // =========================================================================
+    // TOAST, MODAL & CLIPBOARD HELPERS
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(message) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = message;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+    }
+
+    function showModal(icon, title, body, actions = []) {
+      document.getElementById("modalIcon").textContent = icon;
+      document.getElementById("modalTitle").textContent = title;
+      document.getElementById("modalBody").textContent = body;
+      const actEl = document.getElementById("modalActions");
+      actEl.innerHTML = "";
+      actions.forEach(a => {
+        const b = document.createElement("button");
+        b.className = "btn " + (a.cls || "");
+        b.textContent = a.label;
+        b.onclick = a.fn;
+        actEl.appendChild(b);
+      });
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("modalBackdrop").classList.remove("open");
+    }
+
+    function copyText(textareaId, toastMsg) {
+      const el = document.getElementById(textareaId);
+      if (!el) return;
+      el.select();
+      el.setSelectionRange(0, el.value.length);
+      try {
+        document.execCommand("copy");
+        showToast(toastMsg || "Copied!");
+      } catch (e) {
+        showToast("Select and press Ctrl+C to copy");
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", init);
+  </script>
+</body>
+</html>
